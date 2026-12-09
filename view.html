@@ -23,32 +23,29 @@
       flex-direction: column;
       gap: 14px;
     }
-    .panel {
+    .panel, .list-box {
       background: #0f223d;
       border: 1px solid rgba(255,255,255,0.12);
       border-radius: 18px;
-      padding: 20px 18px;
-      text-align: center;
+      padding: 18px;
       box-shadow: 0 14px 32px rgba(0,0,0,0.4);
     }
+    .panel { text-align: center; }
     .top {
       font-size: 0.82rem;
       letter-spacing: 0.08em;
       color: #94a3b8;
       text-transform: uppercase;
-      line-height: 1.4;
     }
     .status-row {
-      margin-top: 14px;
+      margin-top: 12px;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 10px;
-      font-size: 1.45rem;
+      font-size: 1.4rem;
       font-weight: 800;
       color: #4ade80;
-      letter-spacing: 0.02em;
-      line-height: 1.3;
       word-break: break-word;
     }
     .dot {
@@ -60,23 +57,21 @@
       flex-shrink: 0;
     }
     .meta {
-      margin-top: 12px;
-      font-size: 0.9rem;
+      margin-top: 10px;
+      font-size: 0.88rem;
       color: #cbd5e1;
-      letter-spacing: 0.01em;
     }
-    .list-box {
-      background: #0f223d;
-      border: 1px solid rgba(255,255,255,0.12);
-      border-radius: 18px;
-      padding: 16px 18px;
-      box-shadow: 0 14px 32px rgba(0,0,0,0.4);
+    .err {
+      margin-top: 8px;
+      font-size: 0.85rem;
+      color: #f87171;
+      word-break: break-word;
     }
     .list-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       margin-bottom: 12px;
     }
     .list-title {
@@ -85,23 +80,16 @@
       text-transform: uppercase;
       color: #facc15;
       font-weight: 700;
-      line-height: 1.4;
     }
     .reset-btn {
-      background: rgba(239, 68, 68, 0.14);
+      background: rgba(239, 68, 68, 0.16);
       color: #fca5a5;
-      border: 1px solid rgba(239, 68, 68, 0.4);
+      border: 1px solid rgba(239, 68, 68, 0.45);
       border-radius: 9px;
       padding: 6px 11px;
       font-size: 0.78rem;
       font-weight: 700;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
       cursor: pointer;
-      flex-shrink: 0;
-    }
-    .reset-btn:active {
-      background: rgba(239, 68, 68, 0.28);
     }
     .event-list {
       list-style: none;
@@ -121,25 +109,9 @@
       background: rgba(250, 204, 21, 0.08);
       border-left: 4px solid #facc15;
     }
-    .event-name {
-      font-weight: 700;
-      color: #facc15;
-      letter-spacing: 0.01em;
-      line-height: 1.35;
-      word-break: break-word;
-    }
-    .event-time {
-      font-size: 0.85rem;
-      color: #cbd5e1;
-      white-space: nowrap;
-      font-variant-numeric: tabular-nums;
-      letter-spacing: 0.02em;
-    }
-    .empty {
-      color: #94a3b8;
-      font-size: 0.9rem;
-      padding: 4px 2px;
-    }
+    .event-name { font-weight: 700; color: #facc15; word-break: break-word; }
+    .event-time { font-size: 0.84rem; color: #cbd5e1; white-space: nowrap; }
+    .empty { color: #94a3b8; font-size: 0.9rem; }
   </style>
 </head>
 <body>
@@ -151,6 +123,8 @@
         <span id="status">Betöltés...</span>
       </div>
       <div id="updated" class="meta"></div>
+      <div id="pollInfo" class="meta"></div>
+      <div id="errBox" class="err"></div>
     </div>
 
     <div class="list-box">
@@ -159,7 +133,7 @@
         <button id="resetBtn" class="reset-btn" type="button" onclick="resetHistory()">Reset</button>
       </div>
       <ul id="eventList" class="event-list">
-        <li class="empty">Még nincs bejegyzés...</li>
+        <li class="empty">Betöltés...</li>
       </ul>
     </div>
   </div>
@@ -198,75 +172,71 @@
       return String(text).replace(/szeparátor\s*:?/gi, "Vasalás befejeződött:");
     }
 
-    async function deleteEntriesByKeys(keys) {
-      for (const key of keys) {
-        try {
-          await fetch(`${DB_BASE}/view_history/${encodeURIComponent(key)}.json`, {
-            method: "DELETE"
-          });
-        } catch (_) {}
-      }
-    }
-
-    async function resetHistory() {
-      const code = prompt("Add meg a nullázó kódot a lista ürítéséhez:");
-      if (code === null) return;
-      if (code.trim() !== RESET_PIN) {
-        alert("Hibás kód!");
-        return;
-      }
-
-      const btn = document.getElementById("resetBtn");
-      try {
-        if (btn) btn.disabled = true;
-        const res = await fetch(HISTORY_JSON_URL, { method: "DELETE" });
-        if (!res.ok) throw new Error("DELETE hiba");
-        document.getElementById("eventList").innerHTML = `<li class="empty">Lista kiürítve.</li>`;
-        await updateView();
-      } catch (_) {
-        alert("Nem sikerült kiüríteni a listát.");
-      } finally {
-        if (btn) btn.disabled = false;
-      }
-    }
-
-    async function cleanupHistory(entriesWithKeys) {
-      if (isCleaning || entriesWithKeys.length === 0) return entriesWithKeys;
+    async function deleteKeysInBackground(keys) {
+      if (isCleaning || keys.length === 0) return;
       isCleaning = true;
       try {
-        const today = getTodayDateString();
-        const expiredKeys = [];
-        const remainingEntries = [];
-
-        for (const [key, item] of entriesWithKeys) {
-          const itemDate = getItemDateString(item);
-          if (itemDate && itemDate < today) {
-            expiredKeys.push(key);
-          } else {
-            remainingEntries.push([key, item]);
-          }
-        }
-
-        if (expiredKeys.length > 0) {
-          await deleteEntriesByKeys(expiredKeys);
-        }
-
-        if (remainingEntries.length > MAX_HISTORY_ITEMS) {
-          const overflowCount = remainingEntries.length - MAX_HISTORY_ITEMS;
-          const overflowKeys = remainingEntries.slice(0, overflowCount).map(([key]) => key);
-          await deleteEntriesByKeys(overflowKeys);
-          return remainingEntries.slice(overflowCount);
-        }
-
-        return remainingEntries;
+        await Promise.allSettled(
+          keys.map(key => fetch(`${DB_BASE}/view_history/${encodeURIComponent(key)}.json`, { method: "DELETE" }))
+        );
       } finally {
         isCleaning = false;
       }
     }
 
+    async function resetHistory() {
+      const code = prompt("Add meg a nullázó kódot (1747) a lista ürítéséhez:");
+      if (code === null) return;
+      if (code.trim() !== RESET_PIN) {
+        alert("Hibás kód!");
+        return;
+      }
+      try {
+        const res = await fetch(HISTORY_JSON_URL, { method: "DELETE" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        await updateView();
+      } catch (e) {
+        alert("Törlési hiba: " + e.message);
+      }
+    }
+
+    function prepareActiveEntries(entriesWithKeys) {
+      const today = getTodayDateString();
+      const keysToDelete = [];
+      const active = [];
+
+      for (const [key, item] of entriesWithKeys) {
+        const itemDate = getItemDateString(item);
+        if (itemDate && itemDate < today) {
+          keysToDelete.push(key);
+        } else {
+          active.push([key, item]);
+        }
+      }
+
+      if (active.length > MAX_HISTORY_ITEMS) {
+        const overflowCount = active.length - MAX_HISTORY_ITEMS;
+        const overflowKeys = active.slice(0, overflowCount).map(([key]) => key);
+        keysToDelete.push(...overflowKeys);
+        active.splice(0, overflowCount);
+      }
+
+      if (keysToDelete.length > 0) {
+        deleteKeysInBackground(keysToDelete);
+      }
+
+      return active;
+    }
+
     async function updateView() {
+      const errBox = document.getElementById("errBox");
+      const pollInfo = document.getElementById("pollInfo");
+      errBox.textContent = "";
+      pollInfo.textContent = "Lekérve: " + new Date().toLocaleTimeString("hu-HU");
+
       try {
         const res = await fetch(`${STATUS_JSON_URL}?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error("Státusz HTTP " + res.status);
         const data = await res.json();
 
         const statusEl = document.getElementById("status");
@@ -279,7 +249,6 @@
 
           const alert = isSeparatorEvent(data);
           const color = alert ? "#facc15" : "#4ade80";
-
           statusEl.style.color = color;
           dotEl.style.background = color;
           dotEl.style.boxShadow = `0 0 12px ${color}`;
@@ -288,17 +257,18 @@
           updatedEl.textContent = "";
         }
       } catch (e) {
-        document.getElementById("status").textContent = "Kapcsolati hiba";
+        errBox.textContent = "Státusz hiba: " + e.message;
       }
 
       try {
         const hRes = await fetch(`${HISTORY_JSON_URL}?t=${Date.now()}`, { cache: "no-store" });
+        if (!hRes.ok) throw new Error("Előzmény HTTP " + hRes.status);
         const hData = await hRes.json();
         const listEl = document.getElementById("eventList");
 
         if (hData && typeof hData === "object") {
           const allEntries = Object.entries(hData);
-          const activeEntries = await cleanupHistory(allEntries);
+          const activeEntries = prepareActiveEntries(allEntries);
 
           const filtered = activeEntries
             .map(([, val]) => val)
@@ -319,7 +289,9 @@
         } else {
           listEl.innerHTML = `<li class="empty">Még nincs elválasztó bejegyzés...</li>`;
         }
-      } catch (_) {}
+      } catch (e) {
+        errBox.textContent = (errBox.textContent ? errBox.textContent + " | " : "") + e.message;
+      }
     }
 
     updateView();
