@@ -11,69 +11,75 @@
       min-height: 100vh;
       background: #071326;
       color: #f8fafc;
-      font-family: system-ui, -apple-system, sans-serif;
-      padding: 20px 16px;
+      font-family: "Segoe UI", Roboto, system-ui, -apple-system, sans-serif;
+      padding: 18px 14px;
       display: flex;
       justify-content: center;
     }
     .wrap {
       width: 100%;
-      max-width: 620px;
+      max-width: 640px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 14px;
     }
     .panel {
       background: #0f223d;
       border: 1px solid rgba(255,255,255,0.12);
-      border-radius: 20px;
-      padding: 24px 20px;
+      border-radius: 18px;
+      padding: 20px 18px;
       text-align: center;
-      box-shadow: 0 18px 40px rgba(0,0,0,0.45);
+      box-shadow: 0 14px 32px rgba(0,0,0,0.4);
     }
     .top {
-      font-size: 0.85rem;
-      letter-spacing: 0.12em;
+      font-size: 0.82rem;
+      letter-spacing: 0.08em;
       color: #94a3b8;
       text-transform: uppercase;
+      line-height: 1.4;
     }
     .status-row {
-      margin-top: 16px;
+      margin-top: 14px;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 12px;
-      font-size: 1.65rem;
+      gap: 10px;
+      font-size: 1.45rem;
       font-weight: 800;
       color: #4ade80;
+      letter-spacing: 0.02em;
+      line-height: 1.3;
       word-break: break-word;
     }
     .dot {
-      width: 16px;
-      height: 16px;
+      width: 14px;
+      height: 14px;
       border-radius: 50%;
       background: #4ade80;
-      box-shadow: 0 0 14px #4ade80;
+      box-shadow: 0 0 12px #4ade80;
       flex-shrink: 0;
     }
     .meta {
-      margin-top: 14px;
-      font-size: 0.92rem;
+      margin-top: 12px;
+      font-size: 0.9rem;
       color: #cbd5e1;
+      letter-spacing: 0.01em;
     }
     .list-box {
       background: #0f223d;
       border: 1px solid rgba(255,255,255,0.12);
-      border-radius: 20px;
-      padding: 18px 20px;
-      box-shadow: 0 18px 40px rgba(0,0,0,0.45);
+      border-radius: 18px;
+      padding: 16px 18px;
+      box-shadow: 0 14px 32px rgba(0,0,0,0.4);
     }
     .list-title {
       font-size: 0.85rem;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.06em;
       text-transform: uppercase;
-      color: #94a3b8;
-      margin-bottom: 12px;
+      color: #facc15;
+      font-weight: 700;
+      margin-bottom: 10px;
+      line-height: 1.4;
     }
     .event-list {
       list-style: none;
@@ -88,32 +94,29 @@
       justify-content: space-between;
       align-items: center;
       gap: 12px;
-      padding: 10px 14px;
+      padding: 10px 12px;
       border-radius: 12px;
-      background: rgba(255,255,255,0.04);
-      border-left: 4px solid #4ade80;
-    }
-    .event-row.alert {
-      border-left-color: #facc15;
       background: rgba(250, 204, 21, 0.08);
+      border-left: 4px solid #facc15;
     }
     .event-name {
       font-weight: 700;
-      color: #f8fafc;
+      color: #facc15;
+      letter-spacing: 0.01em;
+      line-height: 1.35;
       word-break: break-word;
     }
-    .event-row.alert .event-name {
-      color: #facc15;
-    }
     .event-time {
-      font-size: 0.88rem;
-      color: #94a3b8;
+      font-size: 0.85rem;
+      color: #cbd5e1;
       white-space: nowrap;
       font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
     }
     .empty {
       color: #94a3b8;
       font-size: 0.9rem;
+      padding: 4px 2px;
     }
   </style>
 </head>
@@ -129,7 +132,7 @@
     </div>
 
     <div class="list-box">
-      <div class="list-title">Elválasztó / Esemény lista</div>
+      <div class="list-title">ELVÁLASZTÓ – LEZÁRT CÉGEK</div>
       <ul id="eventList" class="event-list">
         <li class="empty">Még nincs bejegyzés...</li>
       </ul>
@@ -140,11 +143,31 @@
     const DB_BASE = "https://vasalosor-view-default-rtdb.europe-west1.firebasedatabase.app";
     const STATUS_JSON_URL = `${DB_BASE}/view_status.json`;
     const HISTORY_JSON_URL = `${DB_BASE}/view_history.json`;
+    const MAX_HISTORY_ITEMS = 30;
+    let isCleaning = false;
 
-    function isAlert(item) {
-      const m = item && item.mode ? String(item.mode).toUpperCase() : "";
-      const s = item && item.status ? String(item.status).toUpperCase() : "";
-      return m === "ALERT" || s.includes("SZEPARÁTOR");
+    function isSeparatorEvent(item) {
+      if (!item) return false;
+      const m = item.mode ? String(item.mode).toUpperCase() : "";
+      const s = item.status ? String(item.status).toUpperCase() : "";
+      return m === "ALERT" || s.includes("SZEPARÁTOR") || s.includes("ELVÁLASZTÓ");
+    }
+
+    async function cleanupOldHistory(entriesWithKeys) {
+      if (isCleaning || entriesWithKeys.length <= MAX_HISTORY_ITEMS) return;
+      isCleaning = true;
+      try {
+        const toDelete = entriesWithKeys.slice(0, entriesWithKeys.length - MAX_HISTORY_ITEMS);
+        for (const [key] of toDelete) {
+          try {
+            await fetch(`${DB_BASE}/view_history/${encodeURIComponent(key)}.json`, {
+              method: "DELETE"
+            });
+          } catch (_) {}
+        }
+      } finally {
+        isCleaning = false;
+      }
     }
 
     async function updateView() {
@@ -160,12 +183,12 @@
           statusEl.textContent = data.status;
           updatedEl.textContent = data.updated ? "Utolsó frissítés: " + data.updated : "";
 
-          const alert = isAlert(data);
+          const alert = isSeparatorEvent(data);
           const color = alert ? "#facc15" : "#4ade80";
 
           statusEl.style.color = color;
           dotEl.style.background = color;
-          dotEl.style.boxShadow = `0 0 14px ${color}`;
+          dotEl.style.boxShadow = `0 0 12px ${color}`;
         } else {
           statusEl.textContent = "Nincs még adat";
           updatedEl.textContent = "";
@@ -180,20 +203,27 @@
         const listEl = document.getElementById("eventList");
 
         if (hData && typeof hData === "object") {
-          const items = Object.values(hData).reverse().slice(0, 30);
-          if (items.length === 0) {
-            listEl.innerHTML = `<li class="empty">Még nincs bejegyzés...</li>`;
+          const allEntries = Object.entries(hData);
+          await cleanupOldHistory(allEntries);
+
+          const filtered = allEntries
+            .map(([, val]) => val)
+            .filter(item => isSeparatorEvent(item))
+            .reverse();
+
+          if (filtered.length === 0) {
+            listEl.innerHTML = `<li class="empty">Még nincs elválasztó bejegyzés...</li>`;
             return;
           }
-          listEl.innerHTML = items.map(item => {
-            const alert = isAlert(item);
-            return `
-              <li class="event-row ${alert ? "alert" : ""}">
-                <span class="event-name">${item.status || ""}</span>
-                <span class="event-time">${item.updated || ""}</span>
-              </li>
-            `;
-          }).join("");
+
+          listEl.innerHTML = filtered.map(item => `
+            <li class="event-row">
+              <span class="event-name">${item.status || ""}</span>
+              <span class="event-time">${item.updated || ""}</span>
+            </li>
+          `).join("");
+        } else {
+          listEl.innerHTML = `<li class="empty">Még nincs elválasztó bejegyzés...</li>`;
         }
       } catch (_) {}
     }
