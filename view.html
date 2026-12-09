@@ -143,6 +143,7 @@
     const STATUS_JSON_URL = `${DB_BASE}/view_status.json`;
     const HISTORY_JSON_URL = `${DB_BASE}/view_history.json`;
     const MAX_HISTORY_ITEMS = 30;
+    const DEDUP_WINDOW_MS = 6000;
     const RESET_PIN = "1747";
     let isCleaning = false;
 
@@ -160,6 +161,13 @@
       return match ? match[1] : "";
     }
 
+    function parseUpdatedToMs(updatedStr) {
+      if (!updatedStr) return NaN;
+      const normalized = String(updatedStr).trim().replace(" ", "T");
+      const parsed = Date.parse(normalized);
+      return Number.isNaN(parsed) ? NaN : parsed;
+    }
+
     function isSeparatorEvent(item) {
       if (!item) return false;
       const m = item.mode ? String(item.mode).toUpperCase() : "";
@@ -170,6 +178,30 @@
     function formatLabel(text) {
       if (!text) return "";
       return String(text).replace(/szeparátor\s*:?/gi, "Vasalás befejeződött:");
+    }
+
+    function dedupeHistoryItems(items) {
+      const result = [];
+      for (const item of items) {
+        const labelKey = formatLabel(item.status || "").replace(/\s+/g, " ").trim().toLowerCase();
+        const itemMs = parseUpdatedToMs(item.updated);
+
+        const isDuplicate = result.some(existing => {
+          const existingLabelKey = formatLabel(existing.status || "").replace(/\s+/g, " ").trim().toLowerCase();
+          if (labelKey !== existingLabelKey) return false;
+
+          const existingMs = parseUpdatedToMs(existing.updated);
+          if (!Number.isNaN(itemMs) && !Number.isNaN(existingMs)) {
+            return Math.abs(itemMs - existingMs) <= DEDUP_WINDOW_MS;
+          }
+          return String(item.updated || "") === String(existing.updated || "");
+        });
+
+        if (!isDuplicate) {
+          result.push(item);
+        }
+      }
+      return result;
     }
 
     async function deleteKeysInBackground(keys) {
@@ -270,10 +302,12 @@
           const allEntries = Object.entries(hData);
           const activeEntries = prepareActiveEntries(allEntries);
 
-          const filtered = activeEntries
-            .map(([, val]) => val)
-            .filter(item => isSeparatorEvent(item))
-            .reverse();
+          const filtered = dedupeHistoryItems(
+            activeEntries
+              .map(([, val]) => val)
+              .filter(item => isSeparatorEvent(item))
+              .reverse()
+          );
 
           if (filtered.length === 0) {
             listEl.innerHTML = `<li class="empty">Még nincs elválasztó bejegyzés...</li>`;
