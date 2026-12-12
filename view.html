@@ -1,336 +1,542 @@
 <!DOCTYPE html>
 <html lang="hu">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VIEW – Élő Állapot</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background: #071326;
-      color: #f8fafc;
-      font-family: "Segoe UI", Roboto, system-ui, -apple-system, sans-serif;
-      padding: 18px 14px;
-      display: flex;
-      justify-content: center;
-    }
-    .wrap {
-      width: 100%;
-      max-width: 640px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    .panel, .list-box {
-      background: #0f223d;
-      border: 1px solid rgba(255,255,255,0.12);
-      border-radius: 18px;
-      padding: 18px;
-      box-shadow: 0 14px 32px rgba(0,0,0,0.4);
-    }
-    .panel { text-align: center; }
-    .top {
-      font-size: 0.82rem;
-      letter-spacing: 0.08em;
-      color: #94a3b8;
-      text-transform: uppercase;
-    }
-    .status-row {
-      margin-top: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      font-size: 1.4rem;
-      font-weight: 800;
-      color: #4ade80;
-      word-break: break-word;
-    }
-    .dot {
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      background: #4ade80;
-      box-shadow: 0 0 12px #4ade80;
-      flex-shrink: 0;
-    }
-    .meta {
-      margin-top: 10px;
-      font-size: 0.88rem;
-      color: #cbd5e1;
-    }
-    .err {
-      margin-top: 8px;
-      font-size: 0.85rem;
-      color: #f87171;
-      word-break: break-word;
-    }
-    .list-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    .list-title {
-      font-size: 0.85rem;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: #facc15;
-      font-weight: 700;
-    }
-    .reset-btn {
-      background: rgba(239, 68, 68, 0.16);
-      color: #fca5a5;
-      border: 1px solid rgba(239, 68, 68, 0.45);
-      border-radius: 9px;
-      padding: 6px 11px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .event-list {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .event-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      padding: 10px 12px;
-      border-radius: 12px;
-      background: rgba(250, 204, 21, 0.08);
-      border-left: 4px solid #facc15;
-    }
-    .event-name { font-weight: 700; color: #facc15; word-break: break-word; }
-    .event-time { font-size: 0.84rem; color: #cbd5e1; white-space: nowrap; }
-    .empty { color: #94a3b8; font-size: 0.9rem; }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>VIEW – Élő Állapot</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root{
+    --bg:#f2f2f7; --card:#ffffff; --ink:#1c1c1e; --muted:#8e8e93; --sub:#636366;
+    --green:#34c759; --yellow:#ffcc00; --yellow-ink:#8a6d00; --line:rgba(60,60,67,.12);
+    --blue:#007aff; --red:#ff3b30; --radius:22px;
+  }
+  html{ -webkit-text-size-adjust:100%; }
+  body{
+    margin:0; min-height:100vh; background:var(--bg); color:var(--ink);
+    font-family:-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    padding:calc(14px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom));
+    display:flex; justify-content:center;
+  }
+  .wrap{ width:100%; max-width:640px; display:flex; flex-direction:column; gap:14px; }
+  .card{
+    background:var(--card); border-radius:var(--radius); padding:20px;
+    box-shadow:0 1px 2px rgba(0,0,0,.04), 0 10px 28px rgba(0,0,0,.06);
+  }
+  .eyebrow{ font-size:.78rem; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--muted); }
+  .status-head{ display:flex; align-items:center; gap:10px; margin-top:10px; }
+  .dot{ width:14px; height:14px; border-radius:50%; background:var(--green); box-shadow:0 0 0 5px rgba(52,199,89,.16); flex-shrink:0; }
+  .dot.alert{ background:var(--yellow); box-shadow:0 0 0 5px rgba(255,204,0,.22); }
+  .status-title{ font-size:1.35rem; font-weight:800; letter-spacing:-.02em; }
+  .company{ margin-top:8px; font-size:1.9rem; line-height:1.12; font-weight:800; letter-spacing:-.03em; word-break:break-word; }
+  .full-status{ margin-top:6px; font-size:.92rem; color:var(--sub); word-break:break-word; }
+  .meta{ margin-top:12px; font-size:.86rem; color:var(--muted); display:flex; flex-wrap:wrap; gap:4px 14px; }
+  .err{ margin-top:10px; font-size:.86rem; color:var(--red); word-break:break-word; }
+  .err:empty{ display:none; }
+  .folder-head{ width:100%; display:flex; align-items:center; gap:12px; background:none; border:0; padding:0; cursor:pointer; text-align:left; font:inherit; color:inherit; }
+  .folder-icon{
+    width:44px; height:36px; border-radius:8px; flex-shrink:0; position:relative;
+    background:linear-gradient(180deg,#ffd60a,#ffcc00); box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 4px 10px rgba(255,204,0,.35);
+  }
+  .folder-icon::before{ content:""; position:absolute; left:0; top:-6px; width:18px; height:8px; border-radius:6px 8px 0 0; background:#ffd60a; }
+  .folder-title{ font-size:1.05rem; font-weight:700; letter-spacing:-.01em; }
+  .folder-sub{ font-size:.84rem; color:var(--muted); margin-top:1px; }
+  .chev{ margin-left:auto; color:#c7c7cc; font-size:1.3rem; font-weight:600; transition:transform .25s ease; }
+  .folder.open .chev{ transform:rotate(90deg); }
+  .days{ display:none; margin-top:14px; border-top:1px solid var(--line); }
+  .folder.open .days{ display:block; }
+  .day-row{
+    width:100%; display:flex; align-items:center; gap:10px; padding:12px 4px;
+    background:none; border:0; border-bottom:1px solid var(--line); font:inherit; color:inherit;
+    cursor:pointer; text-align:left;
+  }
+  .day-row:last-child{ border-bottom:0; }
+  .day-name{ font-weight:600; }
+  .day-date{ color:var(--muted); font-size:.88rem; }
+  .today-badge{ font-size:.72rem; font-weight:700; color:#fff; background:var(--green); border-radius:999px; padding:2px 8px; }
+  .day-row.selected .day-name{ color:var(--blue); }
+  .day-check{ margin-left:auto; color:var(--blue); font-weight:800; visibility:hidden; }
+  .day-row.selected .day-check{ visibility:visible; }
+  .list-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:6px; }
+  .list-title{ font-size:1.05rem; font-weight:700; letter-spacing:-.01em; }
+  .list-sub{ font-size:.84rem; color:var(--muted); margin-top:1px; }
+  .reset-btn{
+    background:rgba(255,59,48,.1); color:var(--red); border:0; border-radius:999px;
+    padding:7px 13px; font-size:.8rem; font-weight:700; cursor:pointer; font-family:inherit; flex-shrink:0;
+  }
+  .event-list{ list-style:none; margin:6px 0 0; padding:0; }
+  .event-row{ display:flex; align-items:center; gap:12px; padding:13px 2px; border-bottom:1px solid var(--line); }
+  .event-row:last-child{ border-bottom:0; }
+  .event-badge{
+    width:34px; height:34px; border-radius:50%; flex-shrink:0; display:flex; align-items:center; justify-content:center;
+    background:rgba(255,204,0,.18); color:var(--yellow-ink); font-size:.95rem; font-weight:800;
+  }
+  .event-main{ min-width:0; flex:1; }
+  .event-name{ font-weight:700; letter-spacing:-.01em; word-break:break-word; }
+  .event-range{ margin-top:2px; font-size:.84rem; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .event-end{ font-size:.9rem; font-weight:700; color:var(--yellow-ink); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .empty{ color:var(--muted); font-size:.92rem; padding:14px 2px 6px; }
+  .foot{ text-align:center; font-size:.78rem; color:var(--muted); padding:2px 0 4px; }
+</style>
 </head>
 <body>
   <div class="wrap">
-    <div class="panel">
-      <div class="top">VIEW ÁLLAPOT</div>
-      <div class="status-row">
+    <section class="card" aria-label="Aktuális állapot">
+      <div class="eyebrow">VIEW állapot</div>
+      <div class="status-head">
         <span id="dot" class="dot"></span>
-        <span id="status">Betöltés...</span>
+        <span id="statusTitle" class="status-title">Betöltés…</span>
       </div>
-      <div id="updated" class="meta"></div>
-      <div id="pollInfo" class="meta"></div>
+      <div id="company" class="company"></div>
+      <div id="fullStatus" class="full-status"></div>
+      <div class="meta">
+        <span id="updated"></span>
+        <span id="connInfo"></span>
+      </div>
       <div id="errBox" class="err"></div>
-    </div>
+    </section>
 
-    <div class="list-box">
-      <div class="list-header">
-        <div class="list-title">ELVÁLASZTÓ – LEZÁRT CÉGEK</div>
-        <button id="resetBtn" class="reset-btn" type="button" onclick="resetHistory()">Reset</button>
+    <section class="card folder" id="folderCard" aria-label="Elmúlt 14 nap">
+      <button class="folder-head" id="folderToggle" type="button" aria-expanded="false">
+        <span class="folder-icon" aria-hidden="true"></span>
+        <span>
+          <span class="folder-title">Elmúlt 14 nap</span>
+          <div class="folder-sub" id="folderSub">Nap kiválasztása</div>
+        </span>
+        <span class="chev" aria-hidden="true">›</span>
+      </button>
+      <div class="days" id="dayList"></div>
+    </section>
+
+    <section class="card" aria-label="Lezárt cégek">
+      <div class="list-head">
+        <div>
+          <div class="list-title">Lezárt cégek</div>
+          <div class="list-sub" id="listSub"></div>
+        </div>
+        <button id="resetBtn" class="reset-btn" type="button">Reset</button>
       </div>
       <ul id="eventList" class="event-list">
-        <li class="empty">Betöltés...</li>
+        <li class="empty">Betöltés…</li>
       </ul>
-    </div>
+    </section>
+
+    <div class="foot">Cégváltáskor automatikusan frissül</div>
   </div>
 
-  <script>
-    const DB_BASE = "https://vasalosor-view-default-rtdb.europe-west1.firebasedatabase.app";
-    const STATUS_JSON_URL = `${DB_BASE}/view_status.json`;
-    const HISTORY_JSON_URL = `${DB_BASE}/view_history.json`;
-    const MAX_HISTORY_ITEMS = 500;
-    const POLL_INTERVAL_MS = 4000;
-    const DEDUP_WINDOW_MS = 4000;
-    const RESET_PIN = "1747";
-    let isCleaning = false;
+<script>
+"use strict";
+/* ============ Konfiguráció ============ */
+const DB_BASE = "https://vasalosor-view-default-rtdb.europe-west1.firebasedatabase.app";
+const ARCHIVE_ROOT = "napok";          // napok/YYYY-MM-DD/<kulcs>
+const ARCHIVE_DAYS = 14;               // ennyi nap marad meg
+const DAY_START = "06:00";             // vasalás kezdete minden nap
+const MAX_HISTORY_ITEMS = 500;
+const DEDUP_WINDOW_MS = 4000;
+const FALLBACK_POLL_MS = 30000;        // csak ha az SDK nem töltődik be
+const RESET_PIN = "1747";
+const MOCK = new URLSearchParams(location.search).has("mock");
 
-    function getTodayDateString() {
-      const now = new Date();
-      const y = now.getFullYear();
-      const m = String(now.getMonth() + 1).padStart(2, "0");
-      const d = String(now.getDate()).padStart(2, "0");
-      return `${y}-${m}-${d}`;
+/* ============ Segédfüggvények ============ */
+const $ = id => document.getElementById(id);
+function pad(n){ return String(n).padStart(2,"0"); }
+function dateStr(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+function todayStr(){ return dateStr(new Date()); }
+function addDays(str, delta){
+  const [y,m,d] = str.split("-").map(Number);
+  const dt = new Date(y, m-1, d); dt.setDate(dt.getDate()+delta);
+  return dateStr(dt);
+}
+function last14Days(){
+  const out = []; const t = todayStr();
+  for (let i=0;i<ARCHIVE_DAYS;i++) out.push(addDays(t,-i));
+  return out;
+}
+const HU_DAYS = ["vasárnap","hétfő","kedd","szerda","csütörtök","péntek","szombat"];
+function dayLabel(str){
+  const [y,m,d] = str.split("-").map(Number);
+  const dt = new Date(y,m-1,d);
+  if (str === todayStr()) return "Ma";
+  if (str === addDays(todayStr(),-1)) return "Tegnap";
+  return HU_DAYS[dt.getDay()];
+}
+function itemDate(item){
+  if (!item || !item.updated) return "";
+  const m = String(item.updated).match(/^(\d{4}-\d{2}-\d{2})/);
+  return m ? m[1] : "";
+}
+function parseMs(updated){
+  if (!updated) return NaN;
+  const p = Date.parse(String(updated).trim().replace(" ","T"));
+  return Number.isNaN(p) ? NaN : p;
+}
+function timeHHMM(updated){
+  const m = String(updated||"").match(/(\d{2}):(\d{2})/);
+  return m ? m[1]+":"+m[2] : "";
+}
+function isSeparatorEvent(item){
+  if (!item) return false;
+  const m = item.mode ? String(item.mode).toUpperCase() : "";
+  const s = item.status ? String(item.status).toUpperCase() : "";
+  return m === "ALERT" || s.includes("SZEPARÁTOR") || s.includes("ELVÁLASZTÓ") || s.includes("VASALÁS BEFEJEZŐDÖTT");
+}
+function formatLabel(text){
+  if (!text) return "";
+  return String(text).replace(/szeparátor\s*:?/gi, "Vasalás befejeződött:");
+}
+/* Cégnév kinyerése az állapot szövegéből (az eredeti logika szerint ott van benne).
+   Ha nem egyértelmű, a teljes szöveg jelenik meg — semmi nem tűnik el. */
+function parseCompany(status){
+  let s = formatLabel(status||"").trim();
+  s = s.replace(/^vasalás\s+(folyamatban|befejeződött)\s*:?\s*/i, "");
+  s = s.replace(/^(elválasztó|szeparátor)\s*:?\s*/i, "");
+  s = s.trim();
+  return s || formatLabel(status||"").trim();
+}
+function dedupe(items){
+  const result = [];
+  for (const item of items){
+    const key = formatLabel(item.status||"").replace(/\s+/g," ").trim().toLowerCase();
+    const ms = parseMs(item.updated);
+    const dup = result.some(e=>{
+      const ek = formatLabel(e.status||"").replace(/\s+/g," ").trim().toLowerCase();
+      if (key !== ek) return false;
+      const ems = parseMs(e.updated);
+      if (!Number.isNaN(ms) && !Number.isNaN(ems)) return Math.abs(ms-ems) <= DEDUP_WINDOW_MS;
+      return String(item.updated||"") === String(e.updated||"");
+    });
+    if (!dup) result.push(item);
+  }
+  return result;
+}
+/* Determinisztikus kulcs: ugyanaz a bejegyzés mindig ugyanoda íródik,
+   több nyitott VIEW sem duplikál. */
+function hashStr(s){
+  let h = 5381;
+  for (let i=0;i<s.length;i++) h = ((h<<5)+h+s.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+}
+function archiveKey(item){
+  const t = String(item.updated||"").replace(/[^0-9]/g,"").slice(8,14) || "000000";
+  const label = formatLabel(item.status||"").replace(/\s+/g," ").trim().toLowerCase();
+  return t + "-" + hashStr(itemDate(item)+"|"+item.updated+"|"+label);
+}
+/* Kezdés–befejezés láncolás 06:00-tól.
+   Bemenet: időrendben növekvő bejegyzések. Kimenet: [{item,start,end}] ugyanabban a sorrendben. */
+function chainTimes(sortedAsc){
+  let prevEnd = null;
+  return sortedAsc.map(item=>{
+    const end = timeHHMM(item.updated);
+    let start;
+    if (!end){ start = ""; }
+    else if (prevEnd === null){ start = end < DAY_START ? "" : DAY_START; }
+    else start = prevEnd;
+    if (end) prevEnd = end;
+    return { item, start, end };
+  });
+}
+
+/* ============ Állapot ============ */
+let selectedDay = todayStr();
+let liveStatus = null;
+let historyEntries = [];        // [kulcs, item] párok a view_history-ból
+let dayCache = {};              // dátum -> item[] (napok/<dátum>)
+let sdk = null;                 // Firebase SDK, ha betöltődött
+const archivedKeys = new Set(); // ebben a munkamenetben már archivált kulcsok
+
+/* ============ Mock adat (?mock=1) — élő DB érintése nélkül ============ */
+const mockDB = (()=>{
+  if (!MOCK) return null;
+  const t = todayStr(), y = addDays(t,-1), old = addDays(t,-5), ancient = addDays(t,-20);
+  const mk = (date,time,company)=>({ status:"Szeparátor: "+company, updated:date+" "+time, mode:"ALERT" });
+  return {
+    status:{ status:"Vasalás folyamatban: Hotel Példa Kft.", updated:t+" 09:42:10", mode:"RUN" },
+    history:{
+      h1:mk(t,"07:20:05","Első Cég Kft."), h2:mk(t,"08:05:40","Második Hotel Zrt."),
+      h3:mk(t,"09:10:12","Harmadik Étterem Bt."),
+      h3dup:mk(t,"09:10:14","Harmadik Étterem Bt."),            // duplikátum (2 mp)
+      h4:mk(y,"06:55:00","Tegnapi Első Kft."), h5:mk(y,"08:30:00","Tegnapi Második Kft."),
+      h6:{ status:"Vasalás folyamatban: Valami Kft.", updated:t+" 09:00:00", mode:"RUN" } // nem elválasztó
+    },
+    napok:{ [old]:{ "071500-abc":mk(old,"07:15:00","Régi Cég Kft.") },
+            [ancient]:{ "070000-xyz":mk(ancient,"07:00:00","Túl Régi Cég") } },
+    writes:[], deletes:[]
+  };
+})();
+
+/* ============ Adatréteg ============ */
+async function restGet(path){
+  const res = await fetch(DB_BASE+"/"+path+".json?t="+Date.now(), {cache:"no-store"});
+  if (!res.ok) throw new Error("HTTP "+res.status);
+  return res.json();
+}
+async function dbSet(path, value){
+  if (MOCK){ mockDB.writes.push({path, value});
+    const parts = path.split("/");
+    if (parts[0]===ARCHIVE_ROOT){ mockDB.napok[parts[1]] = mockDB.napok[parts[1]]||{}; mockDB.napok[parts[1]][parts[2]] = value; }
+    return;
+  }
+  if (sdk){ await sdk.set(sdk.ref(sdk.db, path), value); return; }
+  const res = await fetch(DB_BASE+"/"+path+".json", {method:"PUT", body:JSON.stringify(value)});
+  if (!res.ok) throw new Error("HTTP "+res.status);
+}
+async function dbDelete(path){
+  if (MOCK){ mockDB.deletes.push(path);
+    const parts = path.split("/");
+    if (parts[0]===ARCHIVE_ROOT && parts.length===2) delete mockDB.napok[parts[1]];
+    if (path==="view_history") mockDB.history = {};
+    if (path===ARCHIVE_ROOT) mockDB.napok = {};
+    return;
+  }
+  if (sdk){ await sdk.remove(sdk.ref(sdk.db, path)); return; }
+  const res = await fetch(DB_BASE+"/"+path+".json", {method:"DELETE"});
+  if (!res.ok) throw new Error("HTTP "+res.status);
+}
+
+/* Archiválás: elválasztó bejegyzések -> napok/<dátum>/<determinisztikus kulcs>.
+   Csak az elmúlt 14 nap; idempotens (ugyanaz a kulcs+érték). */
+async function archiveEntries(items){
+  const cutoff = addDays(todayStr(), -(ARCHIVE_DAYS-1));
+  const jobs = [];
+  for (const item of dedupe(items.filter(isSeparatorEvent))){
+    const date = itemDate(item);
+    if (!date || date < cutoff || date > todayStr()) continue;
+    const key = archiveKey(item);
+    const path = ARCHIVE_ROOT+"/"+date+"/"+key;
+    if (archivedKeys.has(path)) continue;
+    archivedKeys.add(path);
+    const value = { status:item.status||"", updated:item.updated||"" };
+    if (item.mode) value.mode = item.mode;
+    jobs.push(dbSet(path, value).then(()=>{
+      dayCache[date] = dayCache[date] || [];
+      if (!dayCache[date].some(e=>archiveKey(e)===key)) dayCache[date].push(value);
+    }).catch(e=>{ archivedKeys.delete(path); throw e; }));
+  }
+  await Promise.allSettled(jobs);
+}
+/* 14 napnál régebbi nap-mappák törlése (csak kulcslista, shallow). */
+async function cleanupOldDays(){
+  const cutoff = addDays(todayStr(), -(ARCHIVE_DAYS-1));
+  let keys = [];
+  if (MOCK){ keys = Object.keys(mockDB.napok); }
+  else{
+    const res = await fetch(DB_BASE+"/"+ARCHIVE_ROOT+".json?shallow=true", {cache:"no-store"});
+    if (!res.ok) return [];
+    const data = await res.json();
+    keys = data ? Object.keys(data) : [];
+  }
+  const old = keys.filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k) && k < cutoff);
+  await Promise.allSettled(old.map(k=>dbDelete(ARCHIVE_ROOT+"/"+k)));
+  return old;
+}
+/* Régi előzmény-bejegyzések takarítása archiválás után:
+   14 napnál régebbi, illetve 500 feletti többlet (a legrégebbiek). */
+async function cleanupHistory(){
+  const cutoff = addDays(todayStr(), -(ARCHIVE_DAYS-1));
+  const entries = [...historyEntries].sort((a,b)=>parseMs(a[1].updated)-parseMs(b[1].updated));
+  const toDelete = new Set();
+  for (const [key,item] of entries){
+    const d = itemDate(item);
+    if (d && d < cutoff) toDelete.add(key);
+  }
+  const remaining = entries.filter(([k])=>!toDelete.has(k));
+  if (remaining.length > MAX_HISTORY_ITEMS){
+    remaining.slice(0, remaining.length-MAX_HISTORY_ITEMS).forEach(([k])=>toDelete.add(k));
+  }
+  await Promise.allSettled([...toDelete].map(k=>dbDelete("view_history/"+k)));
+  return [...toDelete];
+}
+
+/* ============ Megjelenítés ============ */
+function showError(msg){ $("errBox").textContent = msg || ""; }
+function renderStatus(){
+  const title = $("statusTitle"), company = $("company"), full = $("fullStatus"),
+        dot = $("dot"), upd = $("updated");
+  if (!liveStatus || !liveStatus.status){
+    title.textContent = "Nincs még adat"; company.textContent = ""; full.textContent = ""; upd.textContent = "";
+    return;
+  }
+  const alert = isSeparatorEvent(liveStatus);
+  title.textContent = alert ? "Vasalás befejeződött" : "Vasalás folyamatban";
+  dot.classList.toggle("alert", alert);
+  const name = parseCompany(liveStatus.status);
+  company.textContent = name;
+  const formatted = formatLabel(liveStatus.status);
+  full.textContent = (formatted && formatted !== name) ? formatted : "";
+  upd.textContent = liveStatus.updated ? "Utolsó frissítés: " + liveStatus.updated : "";
+}
+function renderDays(){
+  const list = $("dayList"); list.textContent = "";
+  for (const date of last14Days()){
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.className = "day-row" + (date===selectedDay ? " selected" : "");
+    btn.dataset.date = date;
+    const name = document.createElement("span"); name.className="day-name"; name.textContent = dayLabel(date);
+    const d = document.createElement("span"); d.className="day-date"; d.textContent = date;
+    btn.append(name, d);
+    if (date === todayStr()){
+      const b = document.createElement("span"); b.className="today-badge"; b.textContent="ma"; btn.append(b);
     }
+    const check = document.createElement("span"); check.className="day-check"; check.textContent="✓"; btn.append(check);
+    btn.addEventListener("click", ()=>selectDay(date));
+    list.append(btn);
+  }
+  $("folderSub").textContent = dayLabel(selectedDay) + " · " + selectedDay;
+}
+function entriesForDay(date){
+  const fromArchive = dayCache[date] || [];
+  const fromHistory = historyEntries.map(([,v])=>v).filter(i=>itemDate(i)===date);
+  return dedupe([...fromArchive, ...fromHistory].filter(isSeparatorEvent));
+}
+function renderList(){
+  const list = $("eventList"); list.textContent = "";
+  $("listSub").textContent = dayLabel(selectedDay) + " · " + selectedDay + " · kezdés " + DAY_START + "-tól";
+  const items = entriesForDay(selectedDay)
+    .sort((a,b)=>parseMs(a.updated)-parseMs(b.updated));
+  if (!items.length){
+    const li = document.createElement("li"); li.className="empty";
+    li.textContent = "Ezen a napon még nincs lezárt cég…";
+    list.append(li); return;
+  }
+  const chained = chainTimes(items);
+  /* Megjelenítés: legújabb elöl, sorszám időrend szerint */
+  [...chained].reverse().forEach((row, revIdx)=>{
+    const idx = chained.length - revIdx;
+    const li = document.createElement("li"); li.className="event-row";
+    const badge = document.createElement("span"); badge.className="event-badge"; badge.textContent = idx;
+    const main = document.createElement("div"); main.className="event-main";
+    const name = document.createElement("div"); name.className="event-name";
+    name.textContent = parseCompany(row.item.status);
+    const range = document.createElement("div"); range.className="event-range";
+    range.textContent = row.end
+      ? (row.start ? row.start + "–" + row.end : "–" + row.end)
+      : "időpont nélkül";
+    main.append(name, range);
+    const end = document.createElement("span"); end.className="event-end"; end.textContent = row.end || "";
+    li.append(badge, main, end);
+    list.append(li);
+  });
+}
+function renderAll(){ renderStatus(); renderDays(); renderList(); }
 
-    function getItemDateString(item) {
-      if (!item || !item.updated) return "";
-      const match = String(item.updated).match(/^(\d{4}-\d{2}-\d{2})/);
-      return match ? match[1] : "";
-    }
+async function loadDay(date){
+  if (date === todayStr()){ renderList(); return; }  // mai nap: élő előzmény + archívum cache
+  if (MOCK){
+    dayCache[date] = Object.values(mockDB.napok[date] || {});
+    renderList(); return;
+  }
+  try{
+    const data = sdk
+      ? (await sdk.get(sdk.ref(sdk.db, ARCHIVE_ROOT+"/"+date))).val()
+      : await restGet(ARCHIVE_ROOT+"/"+date);
+    dayCache[date] = data ? Object.values(data) : [];
+  }catch(e){ showError("Nap betöltési hiba: " + e.message); dayCache[date] = dayCache[date] || []; }
+  renderList();
+}
+async function selectDay(date){
+  selectedDay = date;
+  renderDays(); renderList();
+  await loadDay(date);
+}
 
-    function parseUpdatedToMs(updatedStr) {
-      if (!updatedStr) return NaN;
-      const normalized = String(updatedStr).trim().replace(" ", "T");
-      const parsed = Date.parse(normalized);
-      return Number.isNaN(parsed) ? NaN : parsed;
-    }
+/* ============ Adatfrissítés ============ */
+async function onHistory(entries){
+  historyEntries = entries;
+  await archiveEntries(entries.map(([,v])=>v));
+  renderList();
+}
+async function initialLoad(){
+  if (MOCK){
+    liveStatus = mockDB.status;
+    $("connInfo").textContent = "Mock mód";
+    renderAll();
+    await onHistory(Object.entries(mockDB.history));
+    const deleted = await cleanupOldDays();
+    renderAll();
+    window.__view.ready = true;
+    window.__view.cleanedDays = deleted;
+    return;
+  }
+  /* Először REST-tel töltünk (gyors első kép + visszamenőleges archiválás),
+     utána SDK-listener veszi át; ha az SDK nem jön, 30 mp-es REST marad. */
+  try{
+    liveStatus = await restGet("view_status");
+    renderStatus();
+  }catch(e){ showError("Státusz hiba: " + e.message); }
+  try{
+    const h = await restGet("view_history");
+    await onHistory(h ? Object.entries(h) : []);
+    await cleanupHistory();
+  }catch(e){ showError("Előzmény hiba: " + e.message); }
+  cleanupOldDays().catch(()=>{});
+  renderAll();
+  startLive();
+}
+async function startLive(){
+  try{
+    const appMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+    const dbMod  = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js");
+    const app = appMod.initializeApp({ databaseURL: DB_BASE });
+    sdk = { db: dbMod.getDatabase(app), ref: dbMod.ref, onValue: dbMod.onValue,
+            set: dbMod.set, remove: dbMod.remove, get: dbMod.get,
+            query: dbMod.query, orderByKey: dbMod.orderByKey, limitToLast: dbMod.limitToLast };
+    $("connInfo").textContent = "Élő kapcsolat";
+    sdk.onValue(sdk.ref(sdk.db, "view_status"), snap=>{
+      liveStatus = snap.val(); renderStatus();
+    }, e=>showError("Státusz hiba: " + e.message));
+    const hq = sdk.query(sdk.ref(sdk.db, "view_history"), sdk.orderByKey(), sdk.limitToLast(MAX_HISTORY_ITEMS));
+    sdk.onValue(hq, snap=>{
+      const v = snap.val();
+      onHistory(v ? Object.entries(v) : []).catch(()=>{});
+    }, e=>showError("Előzmény hiba: " + e.message));
+  }catch(e){
+    $("connInfo").textContent = "Frissítés 30 másodpercenként";
+    setInterval(async ()=>{
+      try{
+        liveStatus = await restGet("view_status"); renderStatus();
+        const h = await restGet("view_history");
+        await onHistory(h ? Object.entries(h) : []);
+        if (selectedDay !== todayStr()) await loadDay(selectedDay);
+        showError("");
+      }catch(err){ showError("Frissítési hiba: " + err.message); }
+    }, FALLBACK_POLL_MS);
+  }
+}
 
-    function isSeparatorEvent(item) {
-      if (!item) return false;
-      const m = item.mode ? String(item.mode).toUpperCase() : "";
-      const s = item.status ? String(item.status).toUpperCase() : "";
-      return m === "ALERT" || s.includes("SZEPARÁTOR") || s.includes("ELVÁLASZTÓ") || s.includes("VASALÁS BEFEJEZŐDÖTT");
-    }
+/* ============ Reset (eredeti mechanizmus, kód kiírása nélkül) ============ */
+async function resetHistory(){
+  const code = prompt("Add meg a nullázó kódot a lista ürítéséhez:");
+  if (code === null) return;
+  if (code.trim() !== RESET_PIN){ alert("Hibás kód!"); return; }
+  try{
+    await dbDelete("view_history");
+    await dbDelete(ARCHIVE_ROOT);
+    historyEntries = []; dayCache = {}; archivedKeys.clear();
+    renderAll();
+  }catch(e){ alert("Törlési hiba: " + e.message); }
+}
+$("resetBtn").addEventListener("click", resetHistory);
+$("folderToggle").addEventListener("click", ()=>{
+  const card = $("folderCard");
+  const open = card.classList.toggle("open");
+  $("folderToggle").setAttribute("aria-expanded", String(open));
+});
 
-    function formatLabel(text) {
-      if (!text) return "";
-      return String(text).replace(/szeparátor\s*:?/gi, "Vasalás befejeződött:");
-    }
+/* Tesztfelület (mock ellenőrzéshez) */
+window.__view = {
+  ready:false, cleanedDays:[],
+  get writes(){ return MOCK ? mockDB.writes : []; },
+  get deletes(){ return MOCK ? mockDB.deletes : []; },
+  state: ()=>({ selectedDay, company: $("company").textContent,
+                 title: $("statusTitle").textContent,
+                 rows: [...document.querySelectorAll(".event-row")].map(r=>r.textContent.replace(/\s+/g," ").trim()),
+                 days: [...document.querySelectorAll(".day-row")].map(r=>r.dataset.date) }),
+  selectDay, archiveEntries, chainTimes, archiveKey, dedupe,
+  rearchive: async ()=>{ archivedKeys.clear(); await archiveEntries(historyEntries.map(([,v])=>v)); }
+};
 
-    function dedupeHistoryItems(items) {
-      const result = [];
-      for (const item of items) {
-        const labelKey = formatLabel(item.status || "").replace(/\s+/g, " ").trim().toLowerCase();
-        const itemMs = parseUpdatedToMs(item.updated);
-
-        const isDuplicate = result.some(existing => {
-          const existingLabelKey = formatLabel(existing.status || "").replace(/\s+/g, " ").trim().toLowerCase();
-          if (labelKey !== existingLabelKey) return false;
-
-          const existingMs = parseUpdatedToMs(existing.updated);
-          if (!Number.isNaN(itemMs) && !Number.isNaN(existingMs)) {
-            return Math.abs(itemMs - existingMs) <= DEDUP_WINDOW_MS;
-          }
-          return String(item.updated || "") === String(existing.updated || "");
-        });
-
-        if (!isDuplicate) {
-          result.push(item);
-        }
-      }
-      return result;
-    }
-
-    async function deleteKeysInBackground(keys) {
-      if (isCleaning || keys.length === 0) return;
-      isCleaning = true;
-      try {
-        await Promise.allSettled(
-          keys.map(key => fetch(`${DB_BASE}/view_history/${encodeURIComponent(key)}.json`, { method: "DELETE" }))
-        );
-      } finally {
-        isCleaning = false;
-      }
-    }
-
-    async function resetHistory() {
-      const code = prompt("Add meg a nullázó kódot (1747) a lista ürítéséhez:");
-      if (code === null) return;
-      if (code.trim() !== RESET_PIN) {
-        alert("Hibás kód!");
-        return;
-      }
-      try {
-        const res = await fetch(HISTORY_JSON_URL, { method: "DELETE" });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        await updateView();
-      } catch (e) {
-        alert("Törlési hiba: " + e.message);
-      }
-    }
-
-    function prepareActiveEntries(entriesWithKeys) {
-      const today = getTodayDateString();
-      const keysToDelete = [];
-      const active = [];
-
-      for (const [key, item] of entriesWithKeys) {
-        const itemDate = getItemDateString(item);
-        if (itemDate && itemDate < today) {
-          keysToDelete.push(key);
-        } else {
-          active.push([key, item]);
-        }
-      }
-
-      if (active.length > MAX_HISTORY_ITEMS) {
-        const overflowCount = active.length - MAX_HISTORY_ITEMS;
-        const overflowKeys = active.slice(0, overflowCount).map(([key]) => key);
-        keysToDelete.push(...overflowKeys);
-        active.splice(0, overflowCount);
-      }
-
-      if (keysToDelete.length > 0) {
-        deleteKeysInBackground(keysToDelete);
-      }
-
-      return active;
-    }
-
-    async function updateView() {
-      const errBox = document.getElementById("errBox");
-      const pollInfo = document.getElementById("pollInfo");
-      errBox.textContent = "";
-      pollInfo.textContent = "Lekérve: " + new Date().toLocaleTimeString("hu-HU");
-
-      try {
-        const res = await fetch(`${STATUS_JSON_URL}?t=${Date.now()}`, { cache: "no-store" });
-        if (!res.ok) throw new Error("Státusz HTTP " + res.status);
-        const data = await res.json();
-
-        const statusEl = document.getElementById("status");
-        const updatedEl = document.getElementById("updated");
-        const dotEl = document.getElementById("dot");
-
-        if (data && data.status) {
-          statusEl.textContent = formatLabel(data.status);
-          updatedEl.textContent = data.updated ? "Utolsó frissítés: " + data.updated : "";
-
-          const alert = isSeparatorEvent(data);
-          const color = alert ? "#facc15" : "#4ade80";
-          statusEl.style.color = color;
-          dotEl.style.background = color;
-          dotEl.style.boxShadow = `0 0 12px ${color}`;
-        } else {
-          statusEl.textContent = "Nincs még adat";
-          updatedEl.textContent = "";
-        }
-      } catch (e) {
-        errBox.textContent = "Státusz hiba: " + e.message;
-      }
-
-      try {
-        const hRes = await fetch(`${HISTORY_JSON_URL}?t=${Date.now()}`, { cache: "no-store" });
-        if (!hRes.ok) throw new Error("Előzmény HTTP " + hRes.status);
-        const hData = await hRes.json();
-        const listEl = document.getElementById("eventList");
-
-        if (hData && typeof hData === "object") {
-          const allEntries = Object.entries(hData);
-          const activeEntries = prepareActiveEntries(allEntries);
-
-          const filtered = dedupeHistoryItems(
-            activeEntries
-              .map(([, val]) => val)
-              .filter(item => isSeparatorEvent(item))
-              .reverse()
-          );
-
-          if (filtered.length === 0) {
-            listEl.innerHTML = `<li class="empty">Még nincs elválasztó bejegyzés...</li>`;
-            return;
-          }
-
-          listEl.innerHTML = filtered.map(item => `
-            <li class="event-row">
-              <span class="event-name">${formatLabel(item.status || "")}</span>
-              <span class="event-time">${item.updated || ""}</span>
-            </li>
-          `).join("");
-        } else {
-          listEl.innerHTML = `<li class="empty">Még nincs elválasztó bejegyzés...</li>`;
-        }
-      } catch (e) {
-        errBox.textContent = (errBox.textContent ? errBox.textContent + " | " : "") + e.message;
-      }
-    }
-
-    updateView();
-    setInterval(updateView, POLL_INTERVAL_MS);
-  </script>
+renderAll();
+initialLoad().catch(e=>showError(e.message));
+</script>
 </body>
 </html>
