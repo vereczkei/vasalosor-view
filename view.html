@@ -1,50 +1,213 @@
 <!DOCTYPE html>
-<html lang="hu">
-<head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<html lang="hu"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>VIEW – Élő Állapot</title>
 <style>
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  :root{
-    --bg:#f2f2f7; --card:#ffffff; --ink:#1c1c1e; --muted:#8e8e93; --sub:#636366;
-    --green:#34c759; --yellow:#ffcc00; --yellow-ink:#8a6d00; --line:rgba(60,60,67,.12);
-    --blue:#007aff; --red:#ff3b30; --radius:22px;
-  }
-  html{ -webkit-text-size-adjust:100%; }
-  body{
-    margin:0; min-height:100vh; background:var(--bg); color:var(--ink);
-    font-family:-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
-    padding:calc(14px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom));
-    display:flex; justify-content:center;
-  }
-  .wrap{ width:100%; max-width:640px; display:flex; flex-direction:column; gap:14px; }
-  .card{
-    background:var(--card); border-radius:var(--radius); padding:20px;
-    box-shadow:0 1px 2px rgba(0,0,0,.04), 0 10px 28px rgba(0,0,0,.06);
-  }
-  .eyebrow{ font-size:.78rem; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--muted); }
-  .status-head{ display:flex; align-items:center; gap:10px; margin-top:10px; }
-  .dot{ width:14px; height:14px; border-radius:50%; background:var(--green); box-shadow:0 0 0 5px rgba(52,199,89,.16); flex-shrink:0; }
-  .dot.alert{ background:var(--yellow); box-shadow:0 0 0 5px rgba(255,204,0,.22); }
-  .status-title{ font-size:1.35rem; font-weight:800; letter-spacing:-.02em; }
-  .company{ margin-top:8px; font-size:1.9rem; line-height:1.12; font-weight:800; letter-spacing:-.03em; word-break:break-word; }
-  .full-status{ margin-top:6px; font-size:.92rem; color:var(--sub); word-break:break-word; }
-  .meta{ margin-top:12px; font-size:.86rem; color:var(--muted); display:flex; flex-wrap:wrap; gap:4px 14px; }
-  .warn{
-    display:none; margin-top:12px; padding:12px 14px; border-radius:14px;
-    background:rgba(255,204,0,.18); color:#6b5400; font-size:.88rem; line-height:1.45;
-    word-break:break-word;
-  }
-  .warn.show{ display:block; }
-  .err{ margin-top:10px; font-size:.86rem; color:var(--red); word-break:break-word; }
-  .err:empty{ display:none; }
-  .folder-head{ width:100%; display:flex; align-items:center; gap:12px; background:none; border:0; padding:0; cursor:pointer; text-align:left; font:inherit; color:inherit; }
-  .folder-icon{
-    width:44px; height:36px; border-radius:8px; flex-shrink:0; position:relative;
-    background:linear-gradient(180deg,#ffd60a,#ffcc00); box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 4px 10px rgba(255,204,0,.35);
-  }
-  .folder-icon::before{ content:""; position:absolute; left:0; top:-6px; width:18px; height:8px; border-radius:6px 8px 0 0; background:#ffd60a; }
-  .folder-title{ font-size:1.05rem; font-weight:700; letter-spacing:-.01em; }
-  .folder-sub{ font-size:.84rem; color:var(--muted); margin-top:1px; }
-  .chev{ margin-left:auto; color:#c7c7cc; font-size:1.3rem; font-weight:600;
+*{box-sizing:border-box}body{margin:0;background:#f2f2f7;color:#1c1c1e;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;padding:14px;display:flex;justify-content:center}
+.wrap{width:100%;max-width:640px;display:flex;flex-direction:column;gap:14px}.card{background:#fff;border-radius:22px;padding:20px;box-shadow:0 10px 28px rgba(0,0,0,.06)}
+.eyebrow{font-size:.78rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#8e8e93}
+.head{display:flex;align-items:center;gap:10px;margin-top:10px}.dot{width:14px;height:14px;border-radius:50%;background:#c7c7cc;flex-shrink:0}
+.dot.run{background:#34c759;box-shadow:0 0 0 5px rgba(52,199,89,.16)}.dot.alert{background:#ffcc00;box-shadow:0 0 0 5px rgba(255,204,0,.22)}
+.title{font-size:1.35rem;font-weight:800}.company{margin-top:8px;font-size:1.9rem;font-weight:800;word-break:break-word}
+.sub,.meta{color:#636366;font-size:.9rem;margin-top:6px}.warn{display:none;margin-top:12px;padding:12px;border-radius:14px;background:rgba(255,204,0,.18);color:#6b5400;font-size:.88rem;line-height:1.45}
+.warn.show{display:block}.folder-head{width:100%;display:flex;align-items:center;gap:12px;background:none;border:0;padding:0;cursor:pointer;text-align:left;font:inherit}
+.folder-icon{width:44px;height:36px;border-radius:8px;background:linear-gradient(180deg,#ffd60a,#ffcc00);flex-shrink:0;position:relative}
+.folder-icon:before{content:"";position:absolute;left:0;top:-6px;width:18px;height:8px;border-radius:6px 8px 0 0;background:#ffd60a}
+.folder-title{font-size:1.05rem;font-weight:700}.chev{margin-left:auto;color:#c7c7cc;font-size:1.3rem;transition:.25s}.folder.open .chev{transform:rotate(90deg)}
+.days{display:none;margin-top:14px;border-top:1px solid rgba(60,60,67,.12)}.folder.open .days{display:block}
+.day-row{width:100%;display:flex;align-items:center;gap:10px;padding:12px 4px;background:none;border:0;border-bottom:1px solid rgba(60,60,67,.12);font:inherit;cursor:pointer;text-align:left}
+.day-name{font-weight:600}.day-date,.day-count{color:#8e8e93;font-size:.88rem}.badge{font-size:.72rem;font-weight:700;color:#fff;background:#34c759;border-radius:999px;padding:2px 8px}
+.day-row.selected .day-name{color:#007aff}.check{margin-left:auto;color:#007aff;font-weight:800;visibility:hidden}.day-row.selected .check{visibility:visible}
+.list{list-style:none;margin:6px 0 0;padding:0}.row{display:flex;align-items:center;gap:12px;padding:13px 2px;border-bottom:1px solid rgba(60,60,67,.12)}
+.num{width:34px;height:34px;border-radius:50%;background:rgba(255,204,0,.18);color:#8a6d00;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.main{flex:1;min-width:0}.name{font-weight:700;word-break:break-word}.range{color:#8e8e93;font-size:.84rem}.end{font-weight:700;color:#8a6d00}
+.empty{color:#8e8e93;padding:14px 2px}.foot{text-align:center;color:#8e8e93;font-size:.78rem}
+</style></head><body>
+<div class="wrap">
+<section class="card"><div class="eyebrow">VIEW állapot</div>
+<div class="head"><span id="dot" class="dot"></span><span id="statusTitle" class="title">Nincs élő állapot</span></div>
+<div id="company" class="company">—</div><div id="fullStatus" class="sub">Vasalás nélkül is megtekinthető az elmúlt két hét.</div>
+<div id="meta" class="meta"></div><div id="warnBox" class="warn" role="alert"></div></section>
+
+<section class="card folder open" id="folderCard">
+<button class="folder-head" id="folderToggle" type="button" aria-expanded="true">
+<span class="folder-icon"></span><span><span class="folder-title">Elmúlt két hét</span>
+<div class="sub" id="folderSub">Ma + előző 14 nap</div></span><span class="chev">›</span></button>
+<div class="days" id="dayList"><div class="empty">Napok betöltése…</div></div></section>
+
+<section class="card"><div class="folder-title">Lezárt cégek</div><div class="sub" id="listSub"></div>
+<ul id="eventList" class="list"><li class="empty">Ezen a napon még nincs lezárt cég…</li></ul></section>
+<div class="foot">Ma + előző 14 nap mindig látható · csak két hétnél régebbi törölhető</div>
+</div>
+<script>
+"use strict";
+const DB_BASE="https://vasalosor-view-default-rtdb.europe-west1.firebasedatabase.app";
+const ARCHIVE_ROOT="napok",HISTORY_PATH="view_history",STATUS_PATHS=["view_status","status"];
+const KEEP_PREVIOUS_DAYS=14,DAY_START="06:00",DEDUP_WINDOW_MS=4000,POLL_MS=10000;
+const PARAMS=typeof location!=="undefined"?new URLSearchParams(location.search):new URLSearchParams();
+const FETCH_TIMEOUT_MS=Math.min(15000,Math.max(500,Number(PARAMS.get("timeout"))||6000));
+const MOCK=PARAMS.has("mock")||PARAMS.has("deny")||PARAMS.has("fail")||PARAMS.has("hang");
+
+const pad=n=>String(n).padStart(2,"0");
+const dateStr=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const todayStr=()=>dateStr(new Date());
+function addDays(s,delta){const p=s.split("-").map(Number),d=new Date(p[0],p[1]-1,p[2]);d.setDate(d.getDate()+delta);return dateStr(d)}
+const cutoffStr=t=>addDays(t||todayStr(),-KEEP_PREVIOUS_DAYS);
+function keptDays(t){t=t||todayStr();return Array.from({length:KEEP_PREVIOUS_DAYS+1},(_,i)=>addDays(t,-i))}
+const HU_DAYS=["vasárnap","hétfő","kedd","szerda","csütörtök","péntek","szombat"];
+function dayLabel(s,t){t=t||todayStr();if(s===t)return"Ma";if(s===addDays(t,-1))return"Tegnap";const p=s.split("-").map(Number);return HU_DAYS[new Date(p[0],p[1]-1,p[2]).getDay()]}
+const itemDate=i=>{const m=i&&String(i.updated||"").match(/^(\d{4}-\d{2}-\d{2})/);return m?m[1]:""};
+const parseMs=u=>{const p=Date.parse(String(u||"").trim().replace(" ","T"));return Number.isNaN(p)?NaN:p};
+const timeHHMM=u=>{const m=String(u||"").match(/(\d{2}):(\d{2})/);return m?m[1]+":"+m[2]:""};
+function isSeparatorEvent(i){if(!i)return false;const m=String(i.mode||"").toUpperCase(),s=String(i.status||"").toUpperCase();
+ return m==="ALERT"||s.includes("SZEPARÁTOR")||s.includes("ELVÁLASZTÓ")||s.includes("VASALÁS BEFEJEZŐDÖTT")}
+const formatLabel=t=>String(t||"").replace(/szeparátor\s*:?/gi,"Vasalás befejeződött:");
+function parseCompany(s){s=formatLabel(s).trim().replace(/^vasalás\s+(folyamatban|befejeződött)\s*:?\s*/i,"")
+ .replace(/^(elválasztó|szeparátor)\s*:?\s*/i,"").trim();return s||formatLabel(s)}
+function dedupe(items){const out=[];for(const item of items){const k=formatLabel(item.status).replace(/\s+/g," ").trim().toLowerCase(),ms=parseMs(item.updated);
+ if(!out.some(e=>formatLabel(e.status).replace(/\s+/g," ").trim().toLowerCase()===k&&
+  (!Number.isNaN(ms)&&!Number.isNaN(parseMs(e.updated))?Math.abs(ms-parseMs(e.updated))<=DEDUP_WINDOW_MS:String(item.updated||"")===String(e.updated||""))))out.push(item)}return out}
+function hashStr(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;return h.toString(36)}
+function archiveKey(i){return(String(i.updated||"").replace(/[^0-9]/g,"").slice(8,14)||"000000")+"-"+
+ hashStr(itemDate(i)+"|"+i.updated+"|"+formatLabel(i.status).replace(/\s+/g," ").trim().toLowerCase())}
+const archivePath=i=>ARCHIVE_ROOT+"/"+itemDate(i)+"/"+archiveKey(i);
+function chainTimes(a){let prev=null;return a.map(item=>{const end=timeHHMM(item.updated);
+ const start=!end?"":prev===null?(end<DAY_START?"":DAY_START):prev;if(end)prev=end;return{item,start,end}})}
+
+function withTimeout(promise,ms,label){let timer;return Promise.race([promise,
+ new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("Időtúllépés ("+(label||"adat")+")")),ms||FETCH_TIMEOUT_MS)})])
+ .finally(()=>clearTimeout(timer))}
+function timeoutDb(db){return{get:(p,o)=>withTimeout(db.get(p,o),FETCH_TIMEOUT_MS,p),
+ set:(p,v)=>withTimeout(db.set(p,v),FETCH_TIMEOUT_MS,p),del:p=>withTimeout(db.del(p),FETCH_TIMEOUT_MS,p)}}
+
+async function archiveAndCleanup(o){
+ const db=o.db,today=o.today||todayStr(),cutoff=cutoffStr(today),entries=o.historyEntries||[];
+ const r={ok:false,cutoff,archived:0,verifiedPaths:[],archiveFailures:[],cleanupSkipped:true,
+  cleanupReason:"",deletedArchiveDays:[],deletedHistoryKeys:[],preservedOldSeparators:0,deleteFailures:[]};
+ const toArchive=dedupe(entries.map(e=>e[1]).filter(i=>{const d=itemDate(i);
+  return isSeparatorEvent(i)&&d>=cutoff&&d<=today}));
+ for(const item of toArchive){const path=archivePath(item),value={status:item.status||"",updated:item.updated||""};
+  if(item.mode)value.mode=item.mode;
+  try{await db.set(path,value);const back=await db.get(path);
+   if(!back||back.status!==value.status||back.updated!==value.updated)throw new Error("Visszaolvasás eltér: "+path);
+   r.verifiedPaths.push(path);r.archived++}
+  catch(e){r.archiveFailures.push({path,error:String(e.message||e)})}}
+ if(r.archiveFailures.length){r.cleanupReason="Archiválási hiba, takarítás kihagyva, history megőrizve.";return r}
+ let days;try{const s=await db.get(ARCHIVE_ROOT,{shallow:true});days=s?Object.keys(s):[]}
+ catch(e){r.archiveFailures.push({path:ARCHIVE_ROOT,error:String(e.message||e)});
+  r.cleanupReason="Archívum nem olvasható, takarítás kihagyva.";return r}
+ r.ok=true;r.cleanupSkipped=false;
+ for(const day of days)if(/^\d{4}-\d{2}-\d{2}$/.test(day)&&day<cutoff)
+  try{await db.del(ARCHIVE_ROOT+"/"+day);r.deletedArchiveDays.push(day)}
+  catch(e){r.deleteFailures.push({path:ARCHIVE_ROOT+"/"+day,error:String(e.message||e)})}
+ r.preservedOldSeparators=entries.filter(e=>isSeparatorEvent(e[1])&&itemDate(e[1])&&itemDate(e[1])<cutoff).length;
+ for(const [key,item] of entries){const d=itemDate(item);
+  if(d&&d<cutoff&&!isSeparatorEvent(item))
+   try{await db.del(HISTORY_PATH+"/"+key);r.deletedHistoryKeys.push(key)}
+   catch(e){r.deleteFailures.push({path:HISTORY_PATH+"/"+key,error:String(e.message||e)})}}
+ return r;
+}
+
+function restDb(){async function req(path,opt={}){
+ const ctrl=typeof AbortController!=="undefined"?new AbortController():null;
+ const timer=ctrl?setTimeout(()=>ctrl.abort(),FETCH_TIMEOUT_MS):null;
+ try{const url=DB_BASE+"/"+path+".json"+(opt.shallow?"?shallow=true":opt.method?"":"?t="+Date.now());
+  const res=await fetch(url,{method:opt.method||"GET",cache:"no-store",
+   signal:ctrl?ctrl.signal:undefined,body:opt.body!==undefined?JSON.stringify(opt.body):undefined});
+  if(!res.ok){let d="";try{const j=await res.json();d=j.error?" – "+j.error:""}catch(e){}
+   throw new Error("HTTP "+res.status+d+" ("+path+")")}
+  return await res.json()}
+ catch(e){if(e.name==="AbortError")throw new Error("Időtúllépés ("+path+")");throw e}
+ finally{if(timer)clearTimeout(timer)}}
+ return{get:(p,o)=>req(p,o||{}),set:(p,v)=>req(p,{method:"PUT",body:v}),del:p=>req(p,{method:"DELETE"})}}
+
+function mockDb(){const t=todayStr(),mk=(d,time,c)=>({status:"Szeparátor: "+c,updated:d+" "+time,mode:"ALERT"});
+ const store={view_status:PARAMS.has("nostatus")?null:{status:"Vasalás folyamatban: Hotel Példa",updated:t+" 09:42:10",mode:"RUN"},
+  view_history:{h1:mk(t,"07:20:05","Első Cég"),h2:mk(addDays(t,-1),"06:55:00","Tegnapi Cég")},napok:{}};
+ const guard=p=>{if(PARAMS.has("hang"))return new Promise(()=>{});
+  if(PARAMS.has("fail"))throw new Error("Mock hálózati hiba ("+p+")");
+  if(PARAMS.has("deny")&&p.split("/")[0]===ARCHIVE_ROOT)throw new Error("HTTP 401 – Permission denied ("+p+")")};
+ return{get:async p=>{await guard(p);let n=store;for(const x of p.split("/")){if(n==null)return null;n=n[x]}
+   return n===undefined?null:JSON.parse(JSON.stringify(n))},
+  set:async(p,v)=>{await guard(p);const a=p.split("/");let n=store;
+   for(let i=0;i<a.length-1;i++)n=n[a[i]]=n[a[i]]||{};n[a.at(-1)]=JSON.parse(JSON.stringify(v))},
+  del:async p=>{await guard(p);const a=p.split("/");let n=store;
+   for(let i=0;i<a.length-1;i++){if(n==null)return;n=n[a[i]]}if(n)delete n[a.at(-1)]}}}
+
+if(typeof document!=="undefined"){
+ const $=id=>document.getElementById(id),db=timeoutDb(MOCK?mockDb():restDb());
+ let selectedDay=todayStr(),liveStatus=null,historyEntries=[],dayCache={},warning="",running=false;
+ const entriesForDay=d=>dedupe([...(dayCache[d]||[]),
+  ...historyEntries.map(e=>e[1]).filter(i=>itemDate(i)===d)].filter(isSeparatorEvent));
+ function renderStatus(){const dot=$("dot");
+  if(!liveStatus||!liveStatus.status){$("statusTitle").textContent="Nincs élő állapot";$("company").textContent="—";
+   $("fullStatus").textContent="Jelenleg nincs vasalás, az elmúlt két hét így is megtekinthető.";
+   $("meta").textContent="";dot.className="dot";return}
+  const alert=isSeparatorEvent(liveStatus),name=parseCompany(liveStatus.status);
+  $("statusTitle").textContent=alert?"Vasalás befejeződött":"Vasalás folyamatban";
+  dot.className="dot "+(alert?"alert":"run");$("company").textContent=name;
+  const full=formatLabel(liveStatus.status);$("fullStatus").textContent=full!==name?full:"";
+  $("meta").textContent=liveStatus.updated?"Utolsó frissítés: "+liveStatus.updated:""}
+ function renderDays(){const list=$("dayList");list.textContent="";
+  for(const date of keptDays()){const b=document.createElement("button");b.type="button";
+   b.className="day-row"+(date===selectedDay?" selected":"");
+   const n=document.createElement("span");n.className="day-name";n.textContent=dayLabel(date);
+   const d=document.createElement("span");d.className="day-date";d.textContent=date;
+   const c=document.createElement("span");c.className="day-count";
+   const count=entriesForDay(date).length;c.textContent=count?count+" cég":"üres";
+   b.append(n,d,c);
+   if(date===todayStr()){const x=document.createElement("span");x.className="badge";x.textContent="ma";b.append(x)}
+   const check=document.createElement("span");check.className="check";check.textContent="✓";b.append(check);
+   b.onclick=()=>{selectedDay=date;renderAll();loadDay(date)};list.append(b)}
+  $("folderSub").textContent=dayLabel(selectedDay)+" · "+selectedDay+" · ma + előző 14 nap"}
+ function renderList(){const list=$("eventList");list.textContent="";
+  $("listSub").textContent=dayLabel(selectedDay)+" · "+selectedDay+" · kezdés "+DAY_START+"-tól";
+  const items=entriesForDay(selectedDay).sort((a,b)=>(parseMs(a.updated)||0)-(parseMs(b.updated)||0));
+  if(!items.length){const li=document.createElement("li");li.className="empty";
+   li.textContent="Ezen a napon még nincs lezárt cég…";list.append(li);return}
+  const chained=chainTimes(items);
+  chained.slice().reverse().forEach((row,rev)=>{const li=document.createElement("li");li.className="row";
+   const num=document.createElement("span");num.className="num";num.textContent=chained.length-rev;
+   const main=document.createElement("div");main.className="main";
+   const name=document.createElement("div");name.className="name";name.textContent=parseCompany(row.item.status);
+   const range=document.createElement("div");range.className="range";
+   range.textContent=row.end?(row.start?row.start+"–"+row.end:"–"+row.end):"időpont nélkül";
+   main.append(name,range);const end=document.createElement("span");end.className="end";end.textContent=row.end;
+   li.append(num,main,end);list.append(li)})}
+ function renderAll(){renderStatus();renderDays();renderList();
+  $("warnBox").textContent=warning;$("warnBox").classList.toggle("show",!!warning)}
+ async function loadDay(date){try{const data=await db.get(ARCHIVE_ROOT+"/"+date);
+   dayCache[date]=data?Object.values(data):[]}
+  catch(e){dayCache[date]=dayCache[date]||[];
+   if(!warning)warning="⚠ Az archívum most nem olvasható ("+e.message+"). A napok üresen is látszanak, törlés nem történik."}
+  renderAll()}
+ async function refresh(){if(running)return;running=true;renderAll();
+  try{liveStatus=null;
+   const [statusRes,histRes]=await Promise.all([
+    Promise.allSettled(STATUS_PATHS.map(p=>db.get(p))),
+    db.get(HISTORY_PATH).then(v=>({ok:true,value:v}),e=>({ok:false,error:e}))]);
+   for(const r of statusRes)if(r.status==="fulfilled"&&r.value&&r.value.status){liveStatus=r.value;break}
+   renderAll();
+   if(!histRes.ok){historyEntries=[];warning="⚠ Adatbetöltési hiba ("+histRes.error.message+
+     "). A felület és mind a 15 nap elérhető, törlés nem történt.";renderAll();await loadDay(selectedDay);return}
+   const hist=histRes.value;
+   historyEntries=hist?Object.entries(hist).filter(e=>e[1]&&typeof e[1]==="object"):[];
+   warning="";renderAll();
+   try{const r=await archiveAndCleanup({db,historyEntries});
+    if(!r.ok)warning="⚠ Archiválás sikertelen ("+(r.archiveFailures[0]?.error||"ismeretlen hiba")+
+     "). Takarítás kihagyva, adat nem törlődött.";
+    else if(r.deletedHistoryKeys.length){const gone=new Set(r.deletedHistoryKeys);
+     historyEntries=historyEntries.filter(e=>!gone.has(e[0]))}}
+   catch(e){warning="⚠ Archiválás sikertelen ("+e.message+"). Törlés nem történt."}
+   renderAll();await loadDay(selectedDay);
+  }catch(e){warning="⚠ Adatbetöltési hiba ("+e.message+"). A 15 nap elérhető.";renderAll()}
+  finally{running=false;renderAll()}}
+ $("folderToggle").onclick=()=>{const open=$("folderCard").classList.toggle("open");
+  $("folderToggle").setAttribute("aria-expanded",String(open))};
+ renderAll();
+ refresh();setInterval(refresh,POLL_MS);
+}
+if(typeof module!=="undefined"&&module.exports)module.exports={keptDays,cutoffStr,addDays,archiveKey,
+ archivePath,dedupe,chainTimes,isSeparatorEvent,archiveAndCleanup,withTimeout,timeoutDb,
+ KEEP_PREVIOUS_DAYS,FETCH_TIMEOUT_MS};
+</script></body></html>
